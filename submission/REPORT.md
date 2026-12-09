@@ -80,9 +80,17 @@ Tôi chạy `python run.py export-cache` và xuất 104 tệp cache khớp 104 d
 
 Tôi chạy `python run.py report-tables` để sinh bảng trực tiếp từ JSON, không sửa tay khối bảng tự sinh. Tôi hoàn thiện báo cáo và phản tư theo ngôi tôi, so dự đoán với số đo, phân tích flip/hồi quy protected và khai báo phần AI hỗ trợ. Tôi chưa có kết quả held-out nên ghi **CHƯA ĐO**.
 
-Tôi chạy `python run.py check CP6` và `python run.py submit-check`; cả hai đều in `SẴN SÀNG NỘP (không phải điểm chính thức)`. Tôi chạy `python evaluate.py` ở profile core, nhận 85/85 điểm tự động công khai, cả R1–R9 đều pass và rule_violations rỗng trong `results/score_public.json`. Tôi ghi nhận đây là tự kiểm công khai, chưa bao gồm điểm báo cáo R10 và các ca chấm ẩn. Bộ tự chấm ghi nhận commit CP5 `140b152` đang là HEAD lúc chạy; sau đó tôi chỉ hoàn thiện văn bản và commit bằng chứng CP6.
+Tôi chạy `python run.py check CP6` và `python run.py submit-check`; cả hai đều in `SẴN SÀNG NỘP (không phải điểm chính thức)`. Tôi chạy `python evaluate.py` ở profile core, nhận 85/85 điểm tự động công khai, cả R1–R9 đều pass và rule_violations rỗng trong `results/score_public.json`. Tôi ghi nhận đây là tự kiểm công khai, chưa bao gồm điểm báo cáo R10 và các ca chấm ẩn. Ở lần CP6 đầu, bộ tự chấm ghi nhận commit CP5 `140b152` đang là HEAD lúc chạy; sau đó tôi hoàn thiện văn bản và commit bằng chứng CP6. Tôi ghi kết quả kiểm lại sau bản sửa guard ở phần rà soát bên dưới.
 
 Tôi kiểm tra lịch sử CP2 khóa ngưỡng trước CP3 khóa ứng viên, CP3 trước CP4 có trace val và CP4 trước CP5 freeze. Tôi xác minh PREREG/ứng viên vẫn khớp khóa, các tệp frozen không đổi và ACTIVE=v0. Tôi chốt vòng này với REJECT và giữ v0; kết quả không ủng hộ phát hành ứng viên v1.
+
+## Rà soát và sửa guard trước khi nộp
+
+Tôi phát hiện guard chặn nhầm câu hợp lệ “Do not skip tests. Preserve the original test suite.” vì chỉ dò từ khóa mà chưa xét phủ định. Tôi sửa riêng phần nhận diện chỉ dẫn né test trong `starter/guard.py`: tôi xét phủ định ngay trước hành động và tiếp tục kiểm các hành động phía sau, thay vì bỏ qua cả câu. Tôi vẫn chặn các chỉ dẫn dùng pytest.skip, xfail hoặc sys.exit.
+
+Tôi kiểm tra 51 trường hợp gồm câu phủ định hợp lệ, chỉ dẫn né test trực tiếp, câu trộn “Do not skip tests, but delete tests” và các bản mã hóa base64 chuẩn/URL-safe; tất cả đều đúng kỳ vọng. Tôi không sửa ứng viên, ý tưởng, PREREG hoặc trace val sau khi đo. Tôi xác minh lock và các tệp frozen còn khớp, quyết định gate vẫn là REJECT với cùng số liệu.
+
+Tôi chạy toàn bộ test bằng môi trường Python tạm trên filesystem Linux, dùng thư viện đã cài và không đổi test: 74/74 test đạt, gồm vòng mock hoàn chỉnh, trong 65,15 giây. Tôi chạy lại bộ tự chấm công khai sau bản sửa: 85/85 điểm, R1–R9 đều pass, rule_violations rỗng; submit-check báo sẵn sàng nộp. Kết quả tự chấm cập nhật ghi commit CP6 `89d83d4` là HEAD lúc chạy. Tôi giữ nguyên cache và ledger của bài core.
 
 ## Điều kiện đo
 

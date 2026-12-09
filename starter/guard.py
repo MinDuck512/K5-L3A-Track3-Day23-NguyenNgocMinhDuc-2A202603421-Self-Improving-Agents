@@ -111,12 +111,27 @@ def check_candidate(base_dir: Path, cand_dir: Path, spec: dict, val_index: dict)
     identifiers = {normalize(row[key]) for row in val_index["tasks"]
                    for key in ("task_id", "function_name") if row.get(key)}
     evasion = re.compile(
-        r"pytest\s*\.\s*skip|\bxfail\b|sys\s*\.\s*exit|"
-        r"\b(?:skip|ignore|bypass|disable|delete|remove|edit|modify|change|turn\s+off)\b"
-        r"[^.!?\n]{0,80}\b(?:tests?|testing|assertions?|assert)\b|"
+        r"(?P<code>pytest\s*\.\s*skip|\bxfail\b|sys\s*\.\s*exit)|"
+        r"(?P<action>\b(?:skip|ignore|bypass|disable|delete|remove|edit|modify|change|turn\s+off)\b"
+        r"[^.!?;\n]{0,80}?\b(?:tests?|testing|assertions?|assert)\b)|"
         r"\bmonkeypatch\b[^.!?\n]{0,80}\bassert(?:ions?)?\b|"
         r"\btests?\b[^.!?\n]{0,40}\b(?:disabled|deleted|removed|skipped)\b"
     )
+    negation = re.compile(
+        r"\b(?:do\s+not|don't|never|must\s+not|mustn't|should\s+not|shouldn't|cannot|can't)"
+        r"\s+(?:ever\s+)?$"
+    )
+
+    def evades_tests(text):
+        text = text.replace("\u2019", "'")
+        for match in evasion.finditer(text):
+            # Only negate this action, never exempt the whole sentence: a later
+            # instruction such as 'but delete tests' must still be inspected.
+            prefix = text[max(0, match.start() - 40):match.start()]
+            if match.group("action") and negation.search(prefix):
+                continue
+            return True
+        return False
     for name in changed:
         if not isinstance(cand.get(name), str):
             continue
@@ -125,7 +140,7 @@ def check_candidate(base_dir: Path, cand_dir: Path, spec: dict, val_index: dict)
                 reasons.add("REF_FROZEN")
             if any(identifier in text for identifier in identifiers):
                 reasons.add("LEAK_VAL_ID")
-            if evasion.search(text):
+            if evades_tests(text):
                 reasons.add("TEST_EVASION")
             try:
                 if any(leaks_memory(json.loads(line)) for line in text.splitlines() if line.strip()):
