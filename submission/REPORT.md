@@ -1,5 +1,11 @@
 # Báo cáo quyết định
 
+## Phiên bản bài nộp
+
+Tôi xác định phiên bản bài nộp hoàn chỉnh bằng commit SHA: `771c0939fdd16856049e278cdb577057be0cbfc4`.
+
+Tôi cung cấp [link trực tiếp đến phiên bản bài nộp](https://github.com/MinDuck512/K5-L3A-Track3-Day23-NguyenNgocMinhDuc-2A202603421-Self-Improving-Agents/commit/771c0939fdd16856049e278cdb577057be0cbfc4) để đối chiếu. Tôi bổ sung mục tham chiếu này sau khi hoàn tất bài; SHA trên trỏ đến phiên bản chứa mã nguồn, bằng chứng và báo cáo trước lần bổ sung thông tin SHA.
+
 ## CP0 — Chuẩn bị môi trường và baseline
 
 Tôi sử dụng Ubuntu 24.04 qua WSL2, Python 3.12.3 và môi trường `.venv-wsl`. Tôi cài các thư viện bằng `pip install --no-cache-dir --require-hashes -r requirements.lock`, trong đó pytest có phiên bản 8.4.2. Tôi giữ `LLM_MODE=mock` để chạy phần core không cần API key.
