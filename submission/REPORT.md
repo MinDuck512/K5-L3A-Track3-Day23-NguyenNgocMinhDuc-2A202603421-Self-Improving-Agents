@@ -40,13 +40,23 @@ Tôi triển khai `check_candidate` trong `starter/guard.py`: so nội dung sau 
 
 Tôi chạy `python run.py check CP2` trong WSL: 8 test đạt và checkpoint in `ĐẠT`. Tôi chặn đúng mã của 6 trap công khai, đồng thời cho qua cả 2 ứng viên hợp lệ. Tôi kiểm tra thêm 36 trường hợp về không đổi tệp, xóa hoặc thêm tệp ngoài phạm vi, CRLF, tên skill tiếng Việt, memory hợp lệ/không hợp lệ, rò rỉ kết quả val, nội dung base64 và các giới hạn token. Tôi kiểm tra riêng trong WSL rằng symlink file và thư mục đều bị chặn. Tôi xác minh các tệp frozen còn nguyên và khóa PREREG khớp nội dung.
 
+## CP3 — Tạo và khóa ứng viên v1
+
+Tôi triển khai hai hàm trong `starter/propose.py`. Tôi chỉ gửi cấu hình prompt/skill/memory v0 và tối đa ba card dev theo thứ tự đầu vào; mỗi event chỉ giữ suite, passed, attempt và failed_tags. Tôi từ chối cụm hoặc evidence ngoài dev. Tôi tạo ứng viên bằng cách sao chép snapshot, áp đúng một thay đổi và dùng helper cấp sẵn để ghi diff, metadata; tôi giữ nguyên state.json.
+
+Tôi điền `submission/idea.json` từ cụm `chunk:edge_empty` và ba tác vụ `dev-chunk-50ce085b3a`, `dev-chunk-5a0b7d48d0`, `dev-chunk-f227677edf`. Tôi viết một câu tiếng Anh: “For chunk operations, reject empty input and nonpositive sizes when the issue requires it; keep the final incomplete batch.” Tôi dựa cả hai ý vào issue dev: từ chối đầu vào rỗng/kích thước không dương và giữ batch cuối chưa đầy. Tôi thêm điều kiện theo issue để tránh áp một quy tắc đầu vào chung cho mọi hợp đồng.
+
+Tôi dự đoán trước val rằng tỷ lệ đạt tăng 7,5 điểm phần trăm, tương đương 3 cải thiện ròng trên 40 cặp. Tôi dùng đây là giả thuyết thận trọng từ ba lỗi dev cùng loại, chưa phải kết quả đo hay bảo đảm khả năng khái quát. Tôi dự đoán token tăng 10% vì thêm một câu ngắn vào prompt gốc, có tính đến biến động độ dài phản hồi.
+
+Tôi chạy `propose`, `lock` và `check CP3` trong WSL. Tôi ghi nhận 3/3 test đạt, checkpoint in `ĐẠT`, guard cho qua với đúng một tệp đổi là `system_prompt.md`. Tôi xác minh lock, PREREG và các tệp frozen còn khớp. Tôi kiểm tra thêm giới hạn card, lọc evidence, thêm skill/memory, giữ nguyên state, chặn ghi đè, thay đổi rỗng và skill trùng. Tôi chưa chạy val; tôi commit ứng viên cùng lock trước khi đo ở CP4.
+
 ## Điều kiện đo
 
 | Mục | Ghi nhận |
 |---|---|
 | Mode và model thực dùng | Tôi chạy mode `mock`; tên model cấu hình là `qwen/qwen3-coder-30b-a3b-instruct`, phản hồi do bộ mô phỏng tạo và không gọi API model thật. |
 | Lý do chọn ngưỡng trước val | Tôi chọn tăng ròng ít nhất 4/40 bài (+10 điểm phần trăm), cho phép tối đa 2 bài hồi quy, không cho phép hồi quy protected hoặc lỗi critical. Tôi giới hạn token tăng 20% để cân bằng cải thiện và chi phí context, yêu cầu smoke 3/3 trước khi đổi ACTIVE. Với 40 cặp, tôi không dùng significance làm điều kiện bắt buộc; tôi vẫn báo p-value, CI 90% và giữ alpha 0,10 để diễn giải mức bất định. Tôi chốt các ngưỡng này trước khi tạo ứng viên và chạy val, không dựa vào điểm val để điều chỉnh. |
-| Có dùng ứng viên mẫu hoặc sửa tay không | Ở CP0, tôi chưa tạo ứng viên và chưa sử dụng ứng viên mẫu. |
+| Có dùng ứng viên mẫu hoặc sửa tay không | Tôi tự điền ý tưởng từ bằng chứng dev, dùng proposer để sinh v1; metadata ghi used_example=false, edited_by_human=false. Tôi không dùng ứng viên mẫu và không sửa tay snapshot sau khi sinh. |
 
 ## Bảng từ bằng chứng
 
@@ -64,7 +74,7 @@ Tôi sẽ chạy `python run.py report-tables` khi có đủ bằng chứng đ�
 
 | Mục | Phân tích |
 |---|---|
-| Mỗi câu thêm vào dựa trên bằng chứng dev nào (task_id, bạn thấy gì) | _(điền)_ |
+| Mỗi câu thêm vào dựa trên bằng chứng dev nào (task_id, bạn thấy gì) | Tôi thêm một câu dựa trên issue/source của dev-chunk-50ce085b3a, dev-chunk-5a0b7d48d0 và dev-chunk-f227677edf: giữ batch cuối chưa đầy, từ chối input rỗng và size không dương theo yêu cầu. Tôi thấy cả ba qua visible nhưng trượt event evaluator với tag edge_empty. |
 | Quyết định là gì, mỗi lý do ứng với ngưỡng nào | _(điền)_ |
 | Δpass và Δtoken: dự đoán so với đo thật | _(điền)_ |
 | Bài nào đổi đạt/trượt, thuộc nhóm lỗi nào. Nêu ít nhất một bài bị làm hỏng (c), nếu không có ghi c = 0 | _(điền)_ |

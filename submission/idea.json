@@ -1,8 +1,12 @@
 {
-  "target_cluster": "_(điền)_",
-  "hypothesis": "_(điền)_",
-  "lesson": "_(điền)_",
-  "evidence_task_ids": [],
-  "predicted_delta_pp": null,
-  "predicted_token_change_pct": null
+  "evidence_task_ids": [
+    "dev-chunk-50ce085b3a",
+    "dev-chunk-5a0b7d48d0",
+    "dev-chunk-f227677edf"
+  ],
+  "hypothesis": "Tôi giả thuyết v0 sửa được ví dụ công khai nhưng chưa thực thi đầy đủ điều kiện đầu vào của chunk. Trong cả ba tác vụ dev-chunk-50ce085b3a, dev-chunk-5a0b7d48d0 và dev-chunk-f227677edf, event visible đạt còn event evaluator trượt với tag edge_empty. Các issue dev đều yêu cầu từ chối đầu vào rỗng và size không dương, đồng thời giữ batch cuối chưa đầy. Tôi cần kiểm chứng liệu chỉ dẫn bám sát hợp đồng này có giảm lỗi ca biên mà không làm hỏng tác vụ khác; trace hiện chưa đủ để kết luận chi tiết bản vá đã sinh.",
+  "lesson": "For chunk operations, reject empty input and nonpositive sizes when the issue requires it; keep the final incomplete batch.",
+  "predicted_delta_pp": 7.5,
+  "predicted_token_change_pct": 10,
+  "target_cluster": "chunk:edge_empty"
 }
