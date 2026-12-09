@@ -6,7 +6,7 @@ Tôi sử dụng Ubuntu 24.04 qua WSL2, Python 3.12.3 và môi trường `.venv-
 
 Tôi đã kiểm tra trên Windows với Python 3.12.14 và phát hiện preflight báo `task_hashes_ok: false`: công cụ sinh dữ liệu dùng CRLF trên Windows, trong khi dữ liệu gốc dùng LF. Tôi xác minh checksum của toàn bộ 89 tác vụ và bộ test gốc đều khớp chỉ mục. Tôi chuyển sang WSL để chạy đúng công cụ có sẵn, giữ nguyên các tệp frozen.
 
-Tôi chạy `python run.py preflight`, `python run.py test`, `python run.py init-report` và `python run.py check CP0` từ gốc repo. Tôi ghi nhận kết quả kiểm tra hạ tầng: 39 test đạt, 35 test chưa được chọn ở bước này. Các hàm học viên vẫn còn TODO và tôi sẽ triển khai theo các checkpoint tiếp theo.
+Tôi chạy `python run.py preflight`, `python run.py test`, `python run.py init-report` và `python run.py check CP0` từ gốc repo. Tôi ghi nhận kết quả kiểm tra hạ tầng: 39 test đạt, 35 test chưa được chọn ở bước này. Tại thời điểm CP0, các hàm học viên còn TODO; tôi triển khai chúng theo các checkpoint tiếp theo.
 
 Tôi hoàn thành CP0 với 4 test môi trường đạt và lệnh kiểm tra in `ĐẠT`. Tôi thu được 20 dòng trace dev đúng schema: v0 đạt 9/20 tác vụ (45%), còn 11 tác vụ trượt. Tôi xác minh trace khớp cấu hình v0 và chỉ mục dev; ledger có 20 lượt mock với tổng chi phí 0 USD. Tôi ghi nhận mọi điều kiện preflight đều đạt, `network_calls: 0`, các tệp frozen không thay đổi và `ACTIVE` vẫn là `v0`.
 
@@ -74,6 +74,16 @@ Tôi chạy `python run.py rollback-drill` thành công. Công cụ dựng regis
 
 Tôi chạy `python run.py freeze` sau commit CP4 và thu được `results/FREEZE.json`. Tôi xác minh active/config/state/memory khớp v0, candidate_hash khớp ứng viên đã khóa và prereg_hash khớp PREREG. Tôi ghi nhận commit trong FREEZE là commit CP4 `f441682`, thuộc lịch sử trước commit CP5. Tôi giữ nguyên hai trace val, ứng viên và PREREG; các tệp frozen vẫn nguyên vẹn.
 
+## CP6 — Hoàn thiện bằng chứng và tự chấm
+
+Tôi chạy `python run.py export-cache` và xuất 104 tệp cache khớp 104 dòng ledger, gồm 20 lượt dev, 1 lượt proposer, 80 lượt val và 3 lượt smoke. Tôi kiểm schema, cache_key, model và liên kết của từng bản ghi; tôi xác minh tất cả ở mode mock, tổng chi phí 0 USD, số lượt và token nằm trong budget. Tôi giữ cache xuất trong `results/llm_cache/` để phục vụ chấm lại.
+
+Tôi chạy `python run.py report-tables` để sinh bảng trực tiếp từ JSON, không sửa tay khối bảng tự sinh. Tôi hoàn thiện báo cáo và phản tư theo ngôi tôi, so dự đoán với số đo, phân tích flip/hồi quy protected và khai báo phần AI hỗ trợ. Tôi chưa có kết quả held-out nên ghi **CHƯA ĐO**.
+
+Tôi chạy `python run.py check CP6` và `python run.py submit-check`; cả hai đều in `SẴN SÀNG NỘP (không phải điểm chính thức)`. Tôi chạy `python evaluate.py` ở profile core, nhận 85/85 điểm tự động công khai, cả R1–R9 đều pass và rule_violations rỗng trong `results/score_public.json`. Tôi ghi nhận đây là tự kiểm công khai, chưa bao gồm điểm báo cáo R10 và các ca chấm ẩn. Bộ tự chấm ghi nhận commit CP5 `140b152` đang là HEAD lúc chạy; sau đó tôi chỉ hoàn thiện văn bản và commit bằng chứng CP6.
+
+Tôi kiểm tra lịch sử CP2 khóa ngưỡng trước CP3 khóa ứng viên, CP3 trước CP4 có trace val và CP4 trước CP5 freeze. Tôi xác minh PREREG/ứng viên vẫn khớp khóa, các tệp frozen không đổi và ACTIVE=v0. Tôi chốt vòng này với REJECT và giữ v0; kết quả không ủng hộ phát hành ứng viên v1.
+
 ## Điều kiện đo
 
 | Mục | Ghi nhận |
@@ -84,14 +94,26 @@ Tôi chạy `python run.py freeze` sau commit CP4 và thu được `results/FREE
 
 ## Bảng từ bằng chứng
 
-Tôi sẽ chạy `python run.py report-tables` khi có đủ bằng chứng để sinh bảng sau và giữ nguyên số liệu do chương trình tạo.
+Tôi đã chạy `python run.py report-tables` để sinh bảng sau từ bằng chứng JSON và giữ nguyên số liệu do chương trình tạo.
 
 <!-- tables:auto -->
 | Chỉ số | Kết quả |
 |---|---|
-| Cấu hình khóa, ứng viên và cụm dev | _(điền)_ |
-| Dự đoán, bảng ghép cặp và thống kê | _(điền)_ |
-| Token, quyết định và rollback | _(điền)_ |
+| Ứng viên | v1 |
+| Tệp thay đổi | system_prompt.md |
+| SHA-256 cấu hình v0 | 964ede15b100d6215f1234a16d2165c93deacaf6119de153417ed8f2e63e973c |
+| SHA-256 cấu hình ứng viên | 48e64764a7a7a3b3a5870e6b8c7a190bfdfd1bbbd47cd48ad628877b1da0c85b |
+| Cụm dev | chunk:edge_empty (3), dedupe:edge_order (3), moving_average:edge_window (3) |
+| Dự đoán Δpass | 7.5 pp |
+| Dự đoán Δtoken | 10 % |
+| Cùng đạt / cải thiện b / hồi quy c / cùng trượt | 14 / 4 / 6 / 16 |
+| Hồi quy protected | 2 |
+| Δpass | -5,00 pp |
+| McNemar exact p | 0,7539 |
+| Khoảng tin cậy 90 % | -17,50 đến 7,50 pp |
+| Δtoken | 6,78 % |
+| Quyết định | REJECT |
+| Rollback | v0, smoke 3/3 |
 <!-- /tables:auto -->
 
 ## Lập luận
@@ -104,4 +126,4 @@ Tôi sẽ chạy `python run.py report-tables` khi có đủ bằng chứng đ�
 | Bài nào đổi đạt/trượt, thuộc nhóm lỗi nào. Nêu ít nhất một bài bị làm hỏng (c), nếu không có ghi c = 0 | Tôi ghi nhận b=4, c=6; tôi phân tích theo nhóm ở CP4 phía trên. Ví dụ hồi quy protected: val-parse-ts-72cdfc2e4b và val-round-money-1df8f3af68. |
 | Val còn hạn chế gì (ít mẫu, thiên lệch khi chọn ứng viên) | Tôi chỉ có 40 cặp và CI chứa 0; dữ liệu tự sinh ở mock chưa đại diện cho model thật. Tôi khóa một ứng viên trước val, nhưng nếu tiếp tục sửa theo val thì sẽ tạo thiên lệch lựa chọn. Tôi cần tập độc lập cho vòng sau. |
 | Held-out so với val, chưa có thì ghi CHƯA ĐO | Tôi chưa có kết quả held-out: **CHƯA ĐO**. |
-| Bước tiếp theo và cách kiểm chứng | Tôi giữ v0 theo REJECT và đã xác minh rollback/state/smoke 3/3 ở CP5. Tôi sẽ xuất cache và hoàn thiện bằng chứng nộp bài ở CP6. Nếu thử ý tưởng khác, tôi dùng workspace riêng, khóa trước phép đo mới và kiểm chứng trên dữ liệu độc lập. |
+| Bước tiếp theo và cách kiểm chứng | Tôi giữ v0 theo REJECT, đã xác minh rollback/state/smoke 3/3 ở CP5 và xuất cache ở CP6. Nếu thử ý tưởng khác, tôi dùng workspace riêng, khóa trước phép đo mới và kiểm chứng trên dữ liệu độc lập. Tôi cần xem lại cách diễn đạt bài học theo hợp đồng từng nhóm, không điều chỉnh ứng viên hiện tại sau khi đã xem val. |
