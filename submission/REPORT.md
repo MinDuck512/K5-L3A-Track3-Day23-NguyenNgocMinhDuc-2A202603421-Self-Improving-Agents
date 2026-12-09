@@ -50,6 +50,20 @@ Tôi dự đoán trước val rằng tỷ lệ đạt tăng 7,5 điểm phần t
 
 Tôi chạy `propose`, `lock` và `check CP3` trong WSL. Tôi ghi nhận 3/3 test đạt, checkpoint in `ĐẠT`, guard cho qua với đúng một tệp đổi là `system_prompt.md`. Tôi xác minh lock, PREREG và các tệp frozen còn khớp. Tôi kiểm tra thêm giới hạn card, lọc evidence, thêm skill/memory, giữ nguyên state, chặn ghi đè, thay đổi rỗng và skill trùng. Tôi chưa chạy val; tôi commit ứng viên cùng lock trước khi đo ở CP4.
 
+## CP4 — Đánh giá theo cặp và quyết định
+
+Tôi triển khai bốn hàm trong `starter/gate.py`: kiểm tính toàn vẹn, lập bảng ghép theo task_id, tính McNemar exact hai phía và quyết định theo PREREG. Tôi dùng bootstrap ghép cặp cấp sẵn với 2.000 mẫu, seed 0 và CI 90%. Tôi kiểm hash, metadata, điều kiện chạy, định danh lượt gọi và thứ tự xen kẽ trước khi tính thống kê.
+
+Tôi chạy val sau commit CP3 `ea8a7f8` trên cùng 40 tác vụ, cùng mode mock, model, seed và run_id. Tôi thu được v0 đạt 20/40 (50%), v1 đạt 18/40 (45%); bảng cặp có n11=14, b=4, c=6, n00=16. Tôi ghi nhận tăng ròng b-c=-2, Δpass=-5 điểm phần trăm, c_protected=2, critical=0, p=0,75390625 và CI 90% [-17,5; 7,5] điểm phần trăm. Tôi đo token trung bình tăng từ 466,55 lên 498,20 mỗi tác vụ, tương đương +6,7838%.
+
+Tôi nhận quyết định **REJECT**, mã thoát 1, vì tăng ròng -2 thấp hơn ngưỡng 4, số hồi quy 6 vượt ngưỡng 2 và hồi quy protected 2 vượt ngưỡng 0. Tôi không áp alpha như điều kiện bắt buộc vì PREREG đã đặt require_significance=false. Tôi ghi nhận token và critical vẫn đạt ngưỡng, nhưng không bù được các vi phạm còn lại.
+
+Tôi thấy cải thiện ở merge_config, normalize_name, paginate và parse_ts, mỗi nhóm một bài. Tôi thấy hồi quy ở merge_config (1), paginate (1), parse_ts (2), round_money (2); hai bài protected bị làm hỏng là `val-parse-ts-72cdfc2e4b` và `val-round-money-1df8f3af68`. Tôi không thấy flip ở chunk, nên dữ liệu val không ủng hộ kỳ vọng cải thiện cụm mục tiêu. Tôi chỉ kết luận về kết quả quan sát; tôi không suy ra cơ chế bên trong bộ mô phỏng từ các flip này.
+
+Tôi dự đoán Δpass +7,5 nhưng đo -5 điểm phần trăm, thấp hơn dự đoán 12,5 điểm phần trăm. Tôi dự đoán token +10% nhưng đo +6,7838%, thấp hơn 3,2162 điểm phần trăm. Tôi giữ nguyên ứng viên, ý tưởng và ngưỡng sau khi xem val. Tôi sẽ giữ ACTIVE=v0, diễn tập rollback ở CP5; một vòng cải tiến khác cần workspace và bằng chứng đánh giá độc lập.
+
+Tôi chạy `python run.py check CP4`: 9/9 test đạt và checkpoint in `ĐẠT`. Tôi kiểm tra thêm 12 trường hợp bằng chứng sai, ghép cặp khi đảo thứ tự, miền và tính đối xứng McNemar, dấu bằng của ngưỡng và đủ sáu lý do khi cùng vi phạm. Tôi chạy lại gate hai lần và xác minh JSON không đổi, đủ 40 cặp, ledger liên kết đầy đủ, tổng chi phí mock 0 USD và các tệp frozen giữ nguyên.
+
 ## Điều kiện đo
 
 | Mục | Ghi nhận |
@@ -75,9 +89,9 @@ Tôi sẽ chạy `python run.py report-tables` khi có đủ bằng chứng đ�
 | Mục | Phân tích |
 |---|---|
 | Mỗi câu thêm vào dựa trên bằng chứng dev nào (task_id, bạn thấy gì) | Tôi thêm một câu dựa trên issue/source của dev-chunk-50ce085b3a, dev-chunk-5a0b7d48d0 và dev-chunk-f227677edf: giữ batch cuối chưa đầy, từ chối input rỗng và size không dương theo yêu cầu. Tôi thấy cả ba qua visible nhưng trượt event evaluator với tag edge_empty. |
-| Quyết định là gì, mỗi lý do ứng với ngưỡng nào | _(điền)_ |
-| Δpass và Δtoken: dự đoán so với đo thật | _(điền)_ |
-| Bài nào đổi đạt/trượt, thuộc nhóm lỗi nào. Nêu ít nhất một bài bị làm hỏng (c), nếu không có ghi c = 0 | _(điền)_ |
-| Val còn hạn chế gì (ít mẫu, thiên lệch khi chọn ứng viên) | _(điền)_ |
+| Quyết định là gì, mỗi lý do ứng với ngưỡng nào | Tôi nhận REJECT: b-c=-2 < 4; c=6 > 2; c_protected=2 > 0. Tôi giữ nguyên ngưỡng đã khóa. |
+| Δpass và Δtoken: dự đoán so với đo thật | Tôi dự đoán +7,5 điểm phần trăm và +10% token; tôi đo -5 điểm phần trăm và +6,7838% token. |
+| Bài nào đổi đạt/trượt, thuộc nhóm lỗi nào. Nêu ít nhất một bài bị làm hỏng (c), nếu không có ghi c = 0 | Tôi ghi nhận b=4, c=6; tôi phân tích theo nhóm ở CP4 phía trên. Ví dụ hồi quy protected: val-parse-ts-72cdfc2e4b và val-round-money-1df8f3af68. |
+| Val còn hạn chế gì (ít mẫu, thiên lệch khi chọn ứng viên) | Tôi chỉ có 40 cặp và CI chứa 0; dữ liệu tự sinh ở mock chưa đại diện cho model thật. Tôi khóa một ứng viên trước val, nhưng nếu tiếp tục sửa theo val thì sẽ tạo thiên lệch lựa chọn. Tôi cần tập độc lập cho vòng sau. |
 | Held-out so với val, chưa có thì ghi CHƯA ĐO | Tôi chưa có kết quả held-out: **CHƯA ĐO**. |
-| Bước tiếp theo và cách kiểm chứng | _(điền)_ |
+| Bước tiếp theo và cách kiểm chứng | Tôi giữ v0 theo REJECT và sẽ kiểm rollback/state/smoke ở CP5. Nếu thử ý tưởng khác, tôi dùng workspace riêng, khóa trước phép đo mới và kiểm chứng trên dữ liệu độc lập. |
