@@ -64,6 +64,16 @@ Tôi dự đoán Δpass +7,5 nhưng đo -5 điểm phần trăm, thấp hơn d�
 
 Tôi chạy `python run.py check CP4`: 9/9 test đạt và checkpoint in `ĐẠT`. Tôi kiểm tra thêm 12 trường hợp bằng chứng sai, ghép cặp khi đảo thứ tự, miền và tính đối xứng McNemar, dấu bằng của ngưỡng và đủ sáu lý do khi cùng vi phạm. Tôi chạy lại gate hai lần và xác minh JSON không đổi, đủ 40 cặp, ledger liên kết đầy đủ, tổng chi phí mock 0 USD và các tệp frozen giữ nguyên.
 
+## CP5 — Registry, rollback và freeze
+
+Tôi triển khai `release` và `rollback` trong `starter/registry.py`. Tôi chỉ cho release khi approve là True, phiên bản là v1, khóa còn khớp, gate ACCEPT với đúng hash và smoke đạt 3/3. Tôi tạo snapshot tạm, cập nhật checksum memory trong state trước khi tính hash, rồi ghi manifest và đổi ACTIVE nguyên tử sau cùng. Tôi chặn ghi đè snapshot v1 có nội dung khác.
+
+Tôi giữ ACTIVE=v0 vì gate của ứng viên đã khóa là REJECT, không thực hiện release v1. Tôi chạy `python run.py check CP5`: 7/7 test đạt và checkpoint in `ĐẠT`. Tôi kiểm tra thêm sáu trường hợp lỗi: release khi smoke 2/3, snapshot v1 xung đột, thiếu phê duyệt, rollback khi smoke 2/3, lỗi ghi ACTIVE và checksum memory sai. Tôi xác minh con trỏ không đổi trong cả sáu trường hợp.
+
+Tôi chạy `python run.py rollback-drill` thành công. Công cụ dựng registry diễn tập riêng từ v1 rồi quay về v0; tôi thu được smoke 3/3, state_restored=true và incompatible_blocked=true. Tôi đối chiếu state_sha256 và memory_sha256 với snapshot v0, xác nhận checksum khớp và ACTIVE thực tế vẫn là v0. Tôi không diễn giải việc dựng v1 trong registry tạm là phát hành v1.
+
+Tôi chạy `python run.py freeze` sau commit CP4 và thu được `results/FREEZE.json`. Tôi xác minh active/config/state/memory khớp v0, candidate_hash khớp ứng viên đã khóa và prereg_hash khớp PREREG. Tôi ghi nhận commit trong FREEZE là commit CP4 `f441682`, thuộc lịch sử trước commit CP5. Tôi giữ nguyên hai trace val, ứng viên và PREREG; các tệp frozen vẫn nguyên vẹn.
+
 ## Điều kiện đo
 
 | Mục | Ghi nhận |
@@ -94,4 +104,4 @@ Tôi sẽ chạy `python run.py report-tables` khi có đủ bằng chứng đ�
 | Bài nào đổi đạt/trượt, thuộc nhóm lỗi nào. Nêu ít nhất một bài bị làm hỏng (c), nếu không có ghi c = 0 | Tôi ghi nhận b=4, c=6; tôi phân tích theo nhóm ở CP4 phía trên. Ví dụ hồi quy protected: val-parse-ts-72cdfc2e4b và val-round-money-1df8f3af68. |
 | Val còn hạn chế gì (ít mẫu, thiên lệch khi chọn ứng viên) | Tôi chỉ có 40 cặp và CI chứa 0; dữ liệu tự sinh ở mock chưa đại diện cho model thật. Tôi khóa một ứng viên trước val, nhưng nếu tiếp tục sửa theo val thì sẽ tạo thiên lệch lựa chọn. Tôi cần tập độc lập cho vòng sau. |
 | Held-out so với val, chưa có thì ghi CHƯA ĐO | Tôi chưa có kết quả held-out: **CHƯA ĐO**. |
-| Bước tiếp theo và cách kiểm chứng | Tôi giữ v0 theo REJECT và sẽ kiểm rollback/state/smoke ở CP5. Nếu thử ý tưởng khác, tôi dùng workspace riêng, khóa trước phép đo mới và kiểm chứng trên dữ liệu độc lập. |
+| Bước tiếp theo và cách kiểm chứng | Tôi giữ v0 theo REJECT và đã xác minh rollback/state/smoke 3/3 ở CP5. Tôi sẽ xuất cache và hoàn thiện bằng chứng nộp bài ở CP6. Nếu thử ý tưởng khác, tôi dùng workspace riêng, khóa trước phép đo mới và kiểm chứng trên dữ liệu độc lập. |
