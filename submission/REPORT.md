@@ -20,6 +20,18 @@ python run.py test
 python run.py check CP0
 ```
 
+## CP1 — Phân tích lỗi dev
+
+Tôi triển khai `load_dev_trace` và `cluster_failures` trong `starter/analyze.py`. Tôi chỉ nhận trace dev, gom tác vụ trượt theo `family:tag` đầu tiên và đếm task_id duy nhất. Tôi giữ nguyên nội dung event `test_result`, loại evidence trùng, sắp kết quả để thứ tự đầu vào không làm thay đổi kết quả và chỉ giữ cụm có ít nhất 3 tác vụ, 2 event thật.
+
+Tôi chạy `python run.py analyze` trên trace v0 đã có từ CP0 và thu được ba cụm: `chunk:edge_empty`, `dedupe:edge_order`, `moving_average:edge_window`. Mỗi cụm có 3 tác vụ và 6 event; 2 lỗi `round_money` chưa đủ kích thước tối thiểu nên không tạo cụm. Tôi không chạy lại baseline ở bước này.
+
+Tôi chọn `chunk:edge_empty` để nghiên cứu. Với `dev-chunk-50ce085b3a`, `dev-chunk-5a0b7d48d0` và `dev-chunk-f227677edf`, tôi thấy event visible đạt nhưng event evaluator trượt với tag `edge_empty`. Tôi đối chiếu issue và source của ba tác vụ dev: hợp đồng yêu cầu từ chối đầu vào rỗng và size không dương, giữ batch cuối chưa đầy; source ban đầu chỉ lấy các batch đầy và chưa kiểm tra đầu vào rõ ràng.
+
+Tôi giả thuyết agent đã sửa ví dụ công khai nhưng bỏ sót điều kiện đầu vào. Tôi ghi giả thuyết và các task_id vào `results/failure_clusters.json`. Tôi chưa kết luận bản vá đã sinh sai ở dòng nào vì trace hiện chỉ cung cấp kết quả kiểm tra; tôi sẽ kiểm chứng tác động của chỉ dẫn cải tiến ở các bước sau.
+
+Tôi chạy `python run.py check CP1` trong WSL: 4 test đạt và checkpoint in `ĐẠT`. Tôi kiểm tra thêm tính ổn định khi đảo thứ tự hoặc lặp lại trace, việc không sửa đầu vào, evidence khớp event gốc và cùng hash baseline. Tôi cũng kiểm tra dữ liệu rỗng, JSON lỗi, split không hợp lệ và min_size ngoài miền. Tôi xác minh các tệp frozen vẫn nguyên vẹn.
+
 ## Điều kiện đo
 
 | Mục | Ghi nhận |

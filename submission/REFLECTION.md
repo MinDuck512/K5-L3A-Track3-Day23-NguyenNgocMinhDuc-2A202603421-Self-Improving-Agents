@@ -18,4 +18,4 @@
 
    Tôi chưa có kết quả held-out để so với val: **CHƯA ĐO**.
 
-   Tôi sử dụng Codex để đọc hướng dẫn, chuẩn bị môi trường, chạy các kiểm tra CP0 và hỗ trợ viết báo cáo. Ở CP0, tôi chưa sử dụng AI để triển khai các hàm TODO hoặc viết ứng viên cải tiến. Tôi đối chiếu đầu ra kiểm tra với `results/preflight.json`, trace dev và ledger do chương trình tạo; các phần sau sẽ được bổ sung khi thực hiện checkpoint tương ứng.
+   Tôi sử dụng Codex để đọc hướng dẫn, chuẩn bị môi trường, chạy các kiểm tra CP0 và hỗ trợ viết báo cáo. Ở CP1, tôi dùng Codex để triển khai hai hàm trong `starter/analyze.py`, phân tích trace dev và hỗ trợ diễn đạt giả thuyết. Tôi đối chiếu các cụm và event với trace gốc, đọc issue/source dev của cụm đã chọn và kiểm tra bằng test CP1. Tôi chưa viết ứng viên cải tiến; các phần sau sẽ được bổ sung khi thực hiện checkpoint tương ứng.

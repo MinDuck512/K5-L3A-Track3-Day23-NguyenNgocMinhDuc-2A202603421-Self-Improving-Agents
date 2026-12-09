@@ -1,4 +1,7 @@
 from dataclasses import dataclass
+from copy import deepcopy
+import json
+from pathlib import Path
 
 
 class SplitError(ValueError):
@@ -23,7 +26,16 @@ def load_dev_trace(path: str) -> list[dict]:
 
     Xem docs/GUIDE.md § CP1, docs/CONTRACTS.md § Tác vụ và trace.
     """
-    raise NotImplementedError("TODO T1: load_dev_trace")
+    rows = []
+    with Path(path).open(encoding="utf-8") as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if not isinstance(row, dict) or row.get("split") != "dev":
+                raise SplitError("Trace chỉ được chứa object thuộc split dev")
+            rows.append(row)
+    return rows
 
 
 def cluster_failures(rows: list[dict], min_size: int = 3) -> list[Cluster]:
@@ -38,4 +50,25 @@ def cluster_failures(rows: list[dict], min_size: int = 3) -> list[Cluster]:
 
     Xem docs/GUIDE.md § CP1, docs/CONTRACTS.md § Hàm học viên.
     """
-    raise NotImplementedError("TODO T1: cluster_failures")
+    if type(min_size) is not int or min_size < 1:
+        raise ValueError("min_size phải là số nguyên dương")
+    groups = {}
+    for row in rows:
+        if not isinstance(row, dict) or row.get("split") != "dev":
+            raise SplitError("Chỉ được gom cụm từ trace dev")
+        if row.get("passed") is not False or not row.get("failed_tags"):
+            continue
+        key = f"{row['family']}:{row['failed_tags'][0]}"
+        tasks, evidence = groups.setdefault(key, (set(), {}))
+        tasks.add(row["task_id"])
+        for event in row.get("events", []):
+            if isinstance(event, dict) and event.get("type") == "test_result":
+                item = {"task_id": row["task_id"], "split": "dev", "event": deepcopy(event)}
+                identity = json.dumps(item, sort_keys=True, ensure_ascii=False)
+                evidence[identity] = item
+    return [
+        Cluster(key=key, task_ids=sorted(tasks),
+                evidence=[evidence[item] for item in sorted(evidence)])
+        for key, (tasks, evidence) in sorted(groups.items())
+        if len(tasks) >= min_size and len(evidence) >= 2
+    ]
